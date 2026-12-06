@@ -72,7 +72,7 @@ Follow the **build-state-change** skill to create:
 retries the message). Track what was already processed in the state, and have `decide` return `[]` for a repeat.
 Add a test for it (`thenNothingHappened()`).
 
-**Do NOT create a `routes.ts`** for automations — the command is fired internally by the processor, not via HTTP.
+**Do NOT create a `routes.ts`** for automations — the command is fired internally by the processor, not via HTTP. The one exception is an automation with no trigger event (Step 2b).
 
 **No `routes.ts` also means no OpenAPI block** — an automation has no HTTP surface, so it contributes nothing to `/api-docs` or `/swagger.json`. If the slice also defines a todo-list read model that is queried over HTTP, that endpoint belongs to **build-state-view**, and its `@openapi` annotation is required there (see that skill's Step 6a).
 
@@ -85,6 +85,21 @@ Refer to the build-state-change skill for the full command handler structure.
 If `storylines[]` includes a beat sequence running through this automation's trigger event → this slice's command, the command-handler test for that segment is already covered by build-state-change's own "Storyline-derived tests" step — it runs as part of following that skill above. This skill has no separate reactor-test format: the processor's event-to-command field mapping is exercised only indirectly, through that command-handler test, never by a dedicated `processor.test.ts`.
 
 ---
+
+## Step 2b — No trigger event? Give the external system an endpoint
+
+Some automations have no trigger event on the board: the processor has no `INBOUND` event dependency, because
+the change comes from outside (an inventory feed, a price update, a webhook). There is nothing in the event store
+to react to, so a reactor would never run, and a function nobody calls never runs either. Instead:
+
+- skip Steps 3–5 (no `processor.ts`, nothing in `sliceProcessors`);
+- create a `routes.ts` with a `POST` endpoint the external system calls, exactly like **build-state-change**
+  Step 5 (with its `@openapi` block, Step 5a), whose body is the processor's fields from slice.json and which
+  fires this slice's command;
+- register it in `sliceApis` in `src/common/slices.ts` (build-state-change Step 6);
+- record the decision: `npx @eventmodelers/cli info "<slice> is triggered by an external system via POST <path>" --kind decision`.
+
+The endpoint has no authentication, like every route in this stack: say so in the `@openapi` `description`.
 
 ## Step 3 — Ensure the trigger event type exists
 
@@ -250,7 +265,7 @@ src/common/
 - [ ] `processor.ts` exports reactor options (`SQLiteReactorOptions`), not a reactor created at module load
 - [ ] `canHandle` matches the exact event type string from `{Context}Events.ts`
 - [ ] The processor is registered in `src/common/slices.ts` (`sliceProcessors`)
-- [ ] No `routes.ts` created (automations are not exposed via HTTP)
+- [ ] No `routes.ts` created — unless the automation has no trigger event (Step 2b), then a `POST` endpoint in `routes.ts` registered in `sliceApis`, and no `processor.ts`
 - [ ] The command is idempotent, and a test covers firing it twice (`thenNothingHappened()`)
 - [ ] Every processor in `processors[]` has a corresponding `processor.ts` implementation
 - [ ] Command data fields map exclusively from fields available on the trigger event per slice.json — no invented mappings

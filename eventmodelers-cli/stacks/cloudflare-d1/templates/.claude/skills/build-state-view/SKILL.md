@@ -25,7 +25,9 @@ event store creates the collection when it migrates.
 From the slice definition, extract:
 - **sliceName** — the projection name
 - **context** — bounded context
-- **events[]** — events this projection handles (its `canHandle` list)
+- **the events that feed the read model** — its `canHandle` list. They are the `INBOUND` / `EVENT` entries in
+  each read model's `dependencies[]` (on the board, every event with an arrow into the read model), plus any
+  in `events[]`. A state-view `slice.json` often has an empty `events[]`: the dependencies are the list.
 - **readmodels[] / fields** — the fields of the read model document (a field with `idAttribute: true` identifies the document)
 - **storylines[]** (optional) — present only when the board author built an explicit walkthrough for this flow; most slices have none. See "Storyline-derived tests" under Step 5.
 > **Slice documentation**: the slice's own `description` (slice.json, top level — markdown with the general rules and information about the slice) states what the slice covers and which rules apply. Read it before building; its rules, defaults and constraints are requirements like the specifications (never override them, never invent beyond them), and an `## Implementation Guidelines` section in it is to be followed. Absent when the slice has none.
@@ -105,6 +107,13 @@ export const {sliceName}Projection = pongoMultiStreamProjection({
   canHandle: ['{EventA}', '{EventB}'],
 });
 ```
+
+**Handle every event the board connects to the read model**, including events built by slices that come
+later. When an event's type is not in `{Context}Events.ts` yet, add it there now (that file is a documented
+exception to the slice scope): find the event in the producing slice's `slice.json`
+(`grep -l '"title": *"<Event Title>"' .build-kit/.slices/*/*/slice.json`) and copy its name and fields
+exactly. Never leave an event out because its slice is not built yet: nothing revisits this projection
+later, so the read model would stay wrong (e.g. still listing items after the cart was cleared).
 
 Every event in `canHandle` must carry the id field `getDocumentId` reads. If an event does not, it cannot update this
 read model by id — leave it out and record why as a code comment (or use a single-stream projection if the stream id
@@ -408,7 +417,7 @@ src/common/
 
 - [ ] The document type has exactly the read model fields from slice.json, plus `_id` — no invented fields, none missing
 - [ ] `_id` is the stream name (single-stream) or the slice.json `idAttribute` field (multi-stream)
-- [ ] `canHandle` lists every event type the projection reacts to — no assumed events
+- [ ] `canHandle` lists every event the board connects to the read model (its `INBOUND` event dependencies), including events whose slices are not built yet — no assumed events, none left out
 - [ ] `evolve` is pure and returns `null` to delete a document
 - [ ] The projection is registered in `src/common/eventStore.ts` and the route in `src/common/slices.ts`
 - [ ] One test per specification in slice.json, named `spec: {specification title}`
