@@ -3,11 +3,11 @@
 // A slice commit that adds/changes a command handler, projection, or processor
 // must also include a *.test.ts for that slice — catches the agent skipping the
 // matching build skill's test step (build-state-change Step 4 / build-state-view
-// Step 5 / build-automation's DeciderSpecification tests).
+// Step 5 / build-automation's DeciderSpecification and todo-processor tests).
 
 const { execSync } = require('child_process');
 
-const IMPLEMENTATION_FILE = /^src\/slices\/([^/]+)\/([^/]+)\/(?:[A-Za-z0-9]+Command|[A-Za-z0-9]+Projection|processor(?:-[A-Za-z0-9]+)?)\.ts$/;
+const IMPLEMENTATION_FILE = /^src\/slices\/([^/]+)\/([^/]+)\/(?:[A-Za-z0-9]+Command|[A-Za-z0-9]+Projection|processor(?:-[A-Za-z0-9]+)?|todoProcessor)\.ts$/;
 
 module.exports = {
   name: 'test-file-present',

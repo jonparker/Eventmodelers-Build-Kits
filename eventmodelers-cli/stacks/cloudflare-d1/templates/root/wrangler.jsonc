@@ -11,11 +11,15 @@
 			"binding": "DB"
 		}
 	],
-	// Runs the automation processors (src/common/processors.ts) every minute.
+	// Runs every automation (src/common/automations.ts) every minute.
 	"triggers": {
 		"crons": ["* * * * *"]
 	},
 	"vars": {
-		"ENVIRONMENT": "production"
+		"ENVIRONMENT": "production",
+		// Todo-list items handled per run, shared by every todo processor. About 6 D1
+		// queries each: 7 fits the free plan's 50 queries per invocation; raise it on
+		// the paid plan (1,000).
+		"TODO_BATCH_SIZE": "7"
 	}
 }

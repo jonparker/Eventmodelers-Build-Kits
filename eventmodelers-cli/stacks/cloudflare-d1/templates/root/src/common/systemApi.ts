@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import type { Context } from 'hono';
 import { eventStore } from './eventStore';
 import openApiDocument from './openapi.json';
-import { runProcessors } from './processors';
+import { runAutomations } from './automations';
 
 // Set with `wrangler secret put MIGRATION_TOKEN` (deployed) or in .dev.vars (local).
 const systemToken = (env as { MIGRATION_TOKEN?: string }).MIGRATION_TOKEN;
@@ -21,13 +21,14 @@ export const systemApi = (): WebApiSetup => (router) => {
     return NoContent({ context });
   });
 
-  // Runs every automation processor now, instead of waiting for the Cron Trigger.
+  // Runs every automation now, instead of waiting for the Cron Trigger. Answers
+  // with what each todo processor handled; 500 when anything failed.
   router.post('/_system/processors', async (context) => {
     if (!isAuthorized(context)) return context.body(null, 401);
 
-    await runProcessors();
+    const report = await runAutomations();
 
-    return NoContent({ context });
+    return context.json(report, report.ok ? 200 : 500);
   });
 
   // OpenAPI document built from the @openapi blocks in src/slices/**/routes.ts

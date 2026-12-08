@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { eventStore } from './common/eventStore';
-import { runProcessors } from './common/processors';
+import { runAutomations } from './common/automations';
 import { sliceApis } from './common/slices';
 import { systemApi } from './common/systemApi';
 
@@ -46,8 +46,8 @@ configureApplication(app, {
 
 export default {
   fetch: app.fetch,
-  // Cron Trigger (wrangler.jsonc "triggers"): drains every automation processor.
-  scheduled: (_controller, _env, ctx) => {
-    ctx.waitUntil(runProcessors());
+  // Cron Trigger (wrangler.jsonc "triggers"): runs every automation once.
+  scheduled: (controller, _env, ctx) => {
+    ctx.waitUntil(runAutomations(controller.scheduledTime));
   },
 } satisfies ExportedHandler<CloudflareBindings>;

@@ -8,9 +8,11 @@ the global structure.
 ## Runtime Constraints (Cloudflare Workers)
 
 - No file system at runtime: slices cannot be discovered by a glob. Every slice registers itself in
-  `src/common/slices.ts` (routes, processors) and, for read models, `src/common/eventStore.ts` (projections).
-- No long-running processes: automations do not poll. `src/common/processors.ts` drains every processor from its
-  checkpoint and stops; the Cron Trigger in `wrangler.jsonc` runs it every minute, `POST /_system/processors` on demand.
+  `src/common/slices.ts` (routes, todo processors, reactors) and, for read models, `src/common/eventStore.ts` (projections).
+- No long-running processes: automations do not poll. `src/common/automations.ts` runs each automation once and
+  stops — todo processors read their todo-list read model and fire their command per open item, event reactors
+  handle the events since their checkpoint. The Cron Trigger in `wrangler.jsonc` runs it every minute,
+  `POST /_system/processors` on demand.
 - No random values or I/O at module load (global scope). Create everything that needs them inside a handler.
 - Node-only packages (`pg`, `knex`, `express`, `fs`) do not run here. Do not add dependencies from slice work.
 - The event store owns the schema: it creates its tables and every projection's Pongo collection. There are no SQL

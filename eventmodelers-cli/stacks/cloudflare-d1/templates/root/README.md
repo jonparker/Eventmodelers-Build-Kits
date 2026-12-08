@@ -48,16 +48,25 @@ http://localhost:8787/api-docs and the OpenAPI document at http://localhost:8787
 
 ### Automations
 
-Automation slices react to events with a reactor (`src/slices/**/processor.ts`). A Worker cannot keep a polling loop
-running, so the reactors run every minute from the Cron Trigger in `wrangler.jsonc`. To run them now:
+Most automation slices work through a **todo list**: a read model of the work still to do. Their todo processor
+(`src/slices/**/todoProcessor.ts`) fires the automation's command for each open item, and that command's event
+removes the item from the list. Automations whose list is never closed (translations of another system's events)
+run as event reactors instead (`src/slices/**/processor.ts`).
+
+A Worker cannot keep a polling loop running, so automations run every minute from the Cron Trigger in
+`wrangler.jsonc`. Each run handles up to `TODO_BATCH_SIZE` todo items (default 7, the free plan's D1 query budget;
+raise it in `wrangler.jsonc` on the paid plan); the rest wait for the next run. An item whose command fails stays on
+its list and is retried after 1, 2, 4 … up to 60 minutes, without holding up the others. To run every automation
+now:
 
 ```bash
 curl -X POST http://localhost:8787/_system/processors \
   --header 'Authorization: Bearer local-migration-token'
 ```
 
-`pnpm dev` also starts Wrangler with `--test-scheduled`, so `curl http://localhost:8787/cdn-cgi/handler/scheduled`
-fires the Cron Trigger by hand.
+It answers with what each todo processor handled (`500` and the failed items when something failed). `pnpm dev` also
+starts Wrangler with `--test-scheduled`, so `curl http://localhost:8787/cdn-cgi/handler/scheduled` fires the Cron
+Trigger by hand.
 
 ## Scripts
 
@@ -77,8 +86,10 @@ fires the Cron Trigger by hand.
 | `src/index.ts` | Worker entry point: Hono app (CORS, system routes, slice routes) and the Cron Trigger handler |
 | `src/common/eventStore.ts` | Emmett event store on D1; slices register their read model projections here |
 | `src/common/pongo.ts` | Pongo client that slices use to query their read models |
-| `src/common/slices.ts` | Every slice's routes and processors, registered by the build agent |
-| `src/common/processors.ts` | Runs every automation processor until it has caught up |
+| `src/common/slices.ts` | Every slice's routes, todo processors and reactors, registered by the build agent |
+| `src/common/automations.ts` | Runs every automation once: the reactors, then the todo processors (Cron Trigger and `POST /_system/processors`) |
+| `src/common/todoProcessors.ts` | Reads each todo-list read model and fires its automation's command per open item, with batching and retry back-off |
+| `src/common/processors.ts` | Drains every event reactor from its checkpoint |
 | `src/common/systemApi.ts` | `POST /_system/migrations`, `POST /_system/processors`, `/swagger.json`, `/api-docs` |
 | `scripts/openapi.ts` | Builds the OpenAPI document from the `@openapi` blocks in `src/slices/**/routes.ts` |
 | `scripts/deploy.ts` | Deploys, rotates `MIGRATION_TOKEN` and migrates the schema |
