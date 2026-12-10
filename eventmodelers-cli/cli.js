@@ -244,6 +244,16 @@ const STACKS = {
     useShared: true,
     needsBoardId: true,
   },
+  // The frontend for cloudflare-d1: installed into that project's web/ folder, it
+  // reads and writes only through the backend Worker's API (UI contracts), and the
+  // same Worker serves its build as static assets.
+  'cloudflare-react': {
+    label: 'React + Vite (frontend for cloudflare-d1, UI-only, served by the same Worker)',
+    kitSubdir: 'build-kit',
+    kitDirName: '.build-kit',
+    useShared: true,
+    needsBoardId: true,
+  },
   // Installs into an existing codebase instead of scaffolding one — it ships no
   // templates/root, so nothing is spread into the project root. Its learn-architecture
   // skill analyzes the code once into .build-kit/ARCHITECTURE.md, and the build-* skills

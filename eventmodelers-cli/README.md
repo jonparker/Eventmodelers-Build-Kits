@@ -24,6 +24,7 @@ npx @eventmodelers/cli init --stack umadb            # UmaDB (Java)
 npx @eventmodelers/cli init --stack kurrent          # Kurrent (Java, KurrentDB)
 npx @eventmodelers/cli init --stack react            # React (frontend, board-polling sync) — TODO-marked, not yet filled in
 npx @eventmodelers/cli init --stack supabase-react   # React + Supabase (frontend, UI-only, realtime sync)
+npx @eventmodelers/cli init --stack cloudflare-react # React + Vite frontend for cloudflare-d1 (UI-only, in its web/ folder)
 npx @eventmodelers/cli init --stack classic          # Existing codebase (any language, typically CRUD) — no scaffold
 ```
 
@@ -108,6 +109,8 @@ The seven backend stacks (`node`, `supabase`, `cloudflare-d1`, `axon`, `opencqrs
 `classic` ships no `templates/root/` at all — it installs only `.build-kit/` and the skills into an existing codebase (see "Adding slices to an existing codebase" above).
 
 `react` and `supabase-react` are two more registered stacks (installable the same way). `supabase-react` is real, filled-in content — a Vite + React 19 + TypeScript scaffold that authenticates and issues command POSTs via a Supabase session (`src/lib/api.ts`/`src/lib/supabase.ts`), plus `init-style-guide`/`learn-styleguide` skills so generated UI stays on-brand. It's UI-only: `.build-kit/CLAUDE.md` only routes `STATE_CHANGE`/`STATE_VIEW` slices to `build-state-change`/`build-state-view` — an `AUTOMATION` slice has no UI counterpart and gets flagged via `request-feedback` instead, since it belongs to whichever backend stack is installed alongside this one. It needs no overrides at all and uses `shared/build-kit`'s realtime agent as-is.
+
+`cloudflare-react` is the frontend for `cloudflare-d1`, built on the same Vite + React 19 + TypeScript base as `supabase-react` (same slice layout, numbered `samples/` mock mode, layout and style-guide skills) but with no Supabase: every read and write goes through the backend Worker's API, built from each backend slice's published UI contract (`src/lib/api.ts`: `postCommand`, `getReadModel`). Install it into a `web/` folder inside the `cloudflare-d1` project; locally Vite proxies `/api` to `wrangler dev`, and in production the backend Worker serves `web/dist` as static assets (an `assets` block in its `wrangler.jsonc`, commented out until `web/dist` exists), so one deploy ships both. Like the other UI kits it claims `Waiting` slices, so run the backend with handover on.
 
 `react` (the plain-REST/board-polling variant, no Supabase) is still in the same state as a fresh `init --build-kit` scaffold — CLAUDE.md, the `build-*` skills, and `templates/root/` are all TODO-marked placeholders, not real content, pending an equivalent reference implementation. It overrides `lib/ralph.js` (+ `ralph-claude.js`/`ralph-local-ai.js`/`package.json`/`README.md`) for board-polling sync. Fill in the TODOs (and add a real `templates/root/` scaffold) against an actual project before relying on it.
 

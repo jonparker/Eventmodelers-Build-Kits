@@ -90,6 +90,20 @@ events, so reads never lag behind writes.
 `CORS_ORIGINS` (comma-separated, set in `wrangler.jsonc` `vars` or `.dev.vars`) lists the origins a browser front end
 may call the API from; it defaults to `http://localhost:3000,http://localhost:3001`.
 
+## Adding a frontend
+
+The `cloudflare-react` kit builds a Vite + React frontend for this API in a `web/` folder:
+
+```bash
+mkdir web && cd web
+npx @eventmodelers/cli init --stack cloudflare-react
+```
+
+Locally it runs on Vite (`pnpm dev` in `web/`) and proxies `/api` to this Worker. In production this
+Worker serves its build: once `web/dist` exists, uncomment the `assets` block in `wrangler.jsonc`, and
+`pnpm deploy` builds `web/` before deploying. The frontend kit picks up slices in `Waiting`, so run this
+kit with handover on (`init --handover` or `run --handover`) to hand each built slice over.
+
 ## Deploy to Cloudflare
 
 ```bash
