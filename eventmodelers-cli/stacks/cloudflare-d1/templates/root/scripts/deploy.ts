@@ -1,11 +1,16 @@
 import { execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 
 const outputFile = '.wrangler/deploy-output.json';
 const token = randomBytes(32).toString('hex');
 
 rmSync(outputFile, { force: true });
+
+// A frontend in web/ (the cloudflare-react kit) is served by this Worker's static
+// assets, so build it first and one deploy ships both.
+if (existsSync('web/package.json'))
+  execSync('npm run build', { cwd: 'web', stdio: 'inherit' });
 
 execSync('wrangler deploy', {
   stdio: 'inherit',
